@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RK Virtual Lab</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: #475569;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; min-height: 100vh;
+    }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.3px; }
+    .header-actions { display: flex; gap: 8px; }
+    button, select, input {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 0.85rem; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #082f49; border: none; font-weight: 600; }
+    button.danger { background: var(--err); color: #fff; border: none; }
+    nav.tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    nav.tabs button.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+    main { flex: 1; padding: 12px; max-width: 1100px; width: 100%; margin: 0 auto; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .panel.hidden { display: none; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .grid-board {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      background: var(--bg); padding: 8px; border-radius: 10px; border: 1px dashed var(--border);
+    }
+    @media (min-width: 700px) { .grid-board { grid-template-columns: repeat(8, 1fr); } }
+    .cell {
+      aspect-ratio: 1 / 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; font-size: 0.72rem; text-align: center; padding: 4px;
+      user-select: none; position: relative; cursor: pointer;
+    }
+    .cell.selected { outline: 2px solid var(--accent); }
+    .cell.has-item { background: var(--surface-2); font-weight: 600; }
+    .cell .icon { font-size: 1.25rem; line-height: 1.1; }
+    .cell.burnt { border-color: var(--err); background: rgba(239, 68, 68, 0.22); }
+    .cell.on { border-color: var(--ok); box-shadow: 0 0 10px rgba(34, 197, 94, 0.45); }
+    .status-box {
+      padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; line-height: 1.45;
+      border-left: 4px solid var(--accent); background: var(--bg); margin-top: 10px;
+      white-space: pre-line;
+    }
+    .status-box.ok { border-left-color: var(--ok); }
+    .status-box.warn { border-left-color: var(--warn); }
+    .status-box.err { border-left-color: var(--err); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .row label { font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
+      align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; width: 100%; max-width: 380px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ RK Virtual Lab</h1>
+    <div class="header-actions">
+      <button id="btnTheme" title="Toggle Theme">🌓</button>
+      <button id="btnSettings" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="circuitTab">⚡ Circuits</button>
+    <button data-tab="homeTab">🏠 Home Build</button>
+    <button data-tab="scienceTab">🧪 Science Lab</button>
+  </nav>
+
+  <main>
+    <!-- 1. ELECTRIC CIRCUITS TAB -->
+    <section id="circuitTab" class="panel">
+      <div class="row">
+        <label>Select Part to Place
+          <select id="partSelect">
+            <option value="BATTERY">🔋 Battery (9V)</option>
+            <option value="WIRE">➖ Wire (0Ω)</option>
+            <option value="SWITCH">🔘 Switch (Closed/ON)</option>
+            <option value="SWITCH_OFF">⭕ Switch (Open/OFF)</option>
+            <option value="RESISTOR">〰️ Resistor (220Ω)</option>
+            <option value="LED">💡 LED (Max 0.03A, 100Ω)</option>
+            <option value="BULB">🔆 Bulb (Max 0.5A, 20Ω)</option>
+            <option value="FUSE">🛡️ Fuse (Max 0.5A)</option>
+            <option value="MOTOR">⚙️ Motor (15Ω)</option>
+            <option value="ERASE">🧹 Erase Slot</option>
+          </select>
+        </label>
+        <label>Battery Voltage (V)
+          <input id="batVoltage" type="number" value="9" min="1" max="240" style="width:85px" />
+        </label>
+        <button class="primary" id="btnTestCircuit">▶ Run Check</button>
+        <button id="btnClearCircuit">Clear</button>
+      </div>
+      <div id="circuitBoard" class="grid-board"></div>
+      <div id="circuitStatus" class="status-box">Tap grid slots to place your circuit parts manually. Add a Battery, Wires/Switch, and a Load (LED, Bulb, or Motor), then tap "Run Check".</div>
+    </section>
+
+    <!-- 2. HOME BUILD TAB -->
+    <section id="homeTab" class="panel hidden">
+      <div class="row">
+        <label>Select Home Element
+          <select id="homePartSelect">
+            <option value="MCB">⚡ MCB Breaker (Main)</option>
+            <option value="EARTH">🌍 Earth Pit (Ground)</option>
+            <option value="LIGHT">💡 LED Light (15W)</option>
+            <option value="FAN">🌀 Ceiling Fan (75W)</option>
+            <option value="SOCKET">🔌 Power Socket (300W)</option>
+            <option value="AC">❄️ AC Unit (1500W)</option>
+            <option value="WALL">🧱 Wall Block</option>
+            <option value="ERASE">🧹 Erase Slot</option>
+          </select>
+        </label>
+        <label>MCB Rating (A)
+          <select id="mcbRating">
+            <option value="6">6A (Light/Fan)</option>
+            <option value="10">10A (Standard)</option>
+            <option value="16" selected>16A (Power)</option>
+            <option value="32">32A (Heavy)</option>
+          </select>
+        </label>
+        <button class="primary" id="btnTestHome">▶ Check Safety</button>
+        <button id="btnClearHome">Clear</button>
+      </div>
+      <div id="homeBoard" class="grid-board"></div>
+      <div id="homeStatus" class="status-box">Place walls, MCB breaker, Earth pit, lights, fans, sockets, and AC units manually. Tap "Check Safety" to verify total wattage at 230V and breaker overload risk.</div>
+    </section>
+
+    <!-- 3. SCIENCE LAB TAB -->
+    <section id="scienceTab" class="panel hidden">
+      <h3 style="margin-top:0">🧪 Chemistry Reaction Checker</h3>
+      <div class="row">
+        <label>Chemical A
+          <select id="chemA">
+            <option value="water">Water (H₂O)</option>
+            <option value="acid">Hydrochloric Acid (HCl)</option>
+            <option value="base">Sodium Hydroxide (NaOH)</option>
+            <option value="metal">Sodium Metal (Na)</option>
+            <option value="baking">Baking Soda (NaHCO₃)</option>
+            <option value="vinegar">Vinegar (CH₃COOH)</option>
+          </select>
+        </label>
+        <label>Chemical B
+          <select id="chemB">
+            <option value="water">Water (H₂O)</option>
+            <option value="acid">Hydrochloric Acid (HCl)</option>
+            <option value="base">Sodium Hydroxide (NaOH)</option>
+            <option value="metal">Sodium Metal (Na)</option>
+            <option value="baking">Baking Soda (NaHCO₃)</option>
+            <option value="vinegar">Vinegar (CH₃COOH)</option>
+          </select>
+        </label>
+        <button class="primary" id="btnMixChem">Mix & Check</button>
+      </div>
+      <div id="chemStatus" class="status-box">Pick two chemicals to test if the reaction is safe, neutralizing, fizzing, or hazardous.</div>
+
+      <hr style="border-color:var(--border); margin:16px 0" />
+
+      <h3 style="margin-top:0">⚖️ Physics Pendulum & Energy Lab</h3>
+      <div class="row">
+        <label>String Length (m)
+          <input id="pendLen" type="number" step="0.1" min="0.1" max="20" value="1.0" style="width:90px" />
+        </label>
+        <label>Mass (kg)
+          <input id="pendMass" type="number" step="0.1" min="0.1" max="100" value="2.0" style="width:90px" />
+        </label>
+        <label>Gravity (m/s²)
+          <input id="pendGrav" type="number" step="0.1" min="0.1" max="30" value="9.8" style="width:90px" />
+        </label>
+        <button class="primary" id="btnCalcPhys">Run Physics Check</button>
+      </div>
+      <div id="physStatus" class="status-box">Enter length, mass, and gravity manually to compute oscillation period and potential energy at 1m drop.</div>
+    </section>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-card">
+      <h3 style="margin-top:0">⚙️ Settings & Storage</h3>
+      <p style="font-size:0.85rem; color:var(--muted)">
+        All builds save automatically to your browser's localStorage for offline use.
+      </p>
+      <div class="row" style="flex-direction:column; align-items:stretch">
+        <button class="primary" id="btnUpdateSW">🔄 Check for Updates (Refresh Cache)</button>
+        <button class="danger" id="btnResetAll">🗑️ Reset All Saved Data</button>
+        <button id="btnCloseSettings">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PARTS = {
+      BATTERY: { icon: '🔋', label: 'BAT', r: 0.5 },
+      WIRE: { icon: '➖', label: 'WIRE', r: 0.1 },
+      SWITCH: { icon: '🔘', label: 'ON', r: 0.1 },
+      SWITCH_OFF: { icon: '⭕', label: 'OFF', r: Infinity },
+      RESISTOR: { icon: '〰️', label: '220Ω', r: 220 },
+      LED: { icon: '💡', label: 'LED', r: 100, maxA: 0.03 },
+      BULB: { icon: '🔆', label: 'BULB', r: 20, maxA: 0.5 },
+      FUSE: { icon: '🛡️', label: 'FUSE', r: 0.1, maxA: 0.5 },
+      MOTOR: { icon: '⚙️', label: 'MOT', r: 15, maxA: 1.5 }
+    };
+    const HOME_PARTS = {
+      MCB: { icon: '⚡', label: 'MCB', w: 0 },
+      EARTH: { icon: '🌍', label: 'EARTH', w: 0 },
+      LIGHT: { icon: '💡', label: '15W', w: 15 },
+      FAN: { icon: '🌀', label: '75W', w: 75 },
+      SOCKET: { icon: '🔌', label: '300W', w: 300 },
+      AC: { icon: '❄️', label: '1500W', w: 1500 },
+      WALL: { icon: '🧱', label: 'WALL', w: 0 }
+    };
+
+    const SLOTS = 24;
+    let state = JSON.parse(localStorage.getItem('rk_vlab_state') || 'null') || {
+      theme: 'dark',
+      circuit: Array(SLOTS).fill(null),
+      home: Array(SLOTS).fill(null)
+    };
+
+    const saveState = () => localStorage.setItem('rk_vlab_state', JSON.stringify(state));
+    document.documentElement.setAttribute('data-theme', state.theme);
+
+    // Tabs
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    // Theme & Settings
+    document.getElementById('btnTheme').onclick = () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      saveState();
+    };
+    const modal = document.getElementById('settingsModal');
+    document.getElementById('btnSettings').onclick = () => modal.classList.add('open');
+    document.getElementById('btnCloseSettings').onclick = () => modal.classList.remove('open');
+    document.getElementById('btnResetAll').onclick = () => {
+      localStorage.removeItem('rk_vlab_state');
+      location.reload();
+    };
+    document.getElementById('btnUpdateSW').onclick = async () => {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+      location.reload(true);
+    };
+
+    // Render Grids
+    function renderBoard(boardId, data, dict, selectId) {
+      const board = document.getElementById(boardId);
+      board.innerHTML = '';
+      data.forEach((key, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (key ? ' has-item' : '');
+        if (key && dict[key]) {
+          cell.innerHTML = `<div class="icon">${dict[key].icon}</div><div>${dict[key].label}</div>`;
+        } else {
+          cell.innerHTML = `<span style="color:var(--muted)">+${idx + 1}</span>`;
+        }
+        cell.onclick = () => {
+          const picked = document.getElementById(selectId).value;
+          data[idx] = picked === 'ERASE' ? null : picked;
+          saveState();
+          renderBoard(boardId, data, dict, selectId);
+        };
+        board.appendChild(cell);
+      });
+    }
+    renderBoard('circuitBoard', state.circuit, PARTS, 'partSelect');
+    renderBoard('homeBoard', state.home, HOME_PARTS, 'homePartSelect');
+
+    document.getElementById('btnClearCircuit').onclick = () => {
+      state.circuit = Array(SLOTS).fill(null);
+      saveState();
+      renderBoard('circuitBoard', state.circuit, PARTS, 'partSelect');
+    };
+    document.getElementById('btnClearHome').onclick = () => {
+      state.home = Array(SLOTS).fill(null);
+      saveState();
+      renderBoard('homeBoard', state.home, HOME_PARTS, 'homePartSelect');
+    };
+
+    // 1. Circuit Simulator & Error Checker
+    document.getElementById('btnTestCircuit').onclick = () => {
+      const box = document.getElementById('circuitStatus');
+      const V = parseFloat(document.getElementById('batVoltage').value) || 0;
+      const placed = state.circuit.filter(Boolean);
+      const cells = document.querySelectorAll('#circuitBoard .cell');
+      cells.forEach(c => c.classList.remove('on', 'burnt'));
+
+      if (!placed.includes('BATTERY')) {
+        box.className = 'status-box err';
+        box.textContent = '❌ ERROR: No Battery found. Add at least one power source to run the circuit.';
+        return;
+      }
+      if (placed.includes('SWITCH_OFF')) {
+        box.className = 'status-box warn';
+        box.textContent = '⚠️ OPEN CIRCUIT: A switch is OFF (open). Current = 0 A. Flip it to ON to close the loop.';
+        return;
+      }
+
+      let totalR = 0;
+      placed.forEach(k => { totalR += PARTS[k].r; });
+      const loads = placed.filter(k => ['LED', 'BULB', 'MOTOR', 'RESISTOR'].includes(k));
+      if (loads.length === 0) {
+        box.className = 'status-box err';
+        box.textContent = `🚨 SHORT CIRCUIT! Direct path across ${V}V with no load (${totalR.toFixed(2)}Ω).\nEstimated spike: ${(V / totalR).toFixed(1)} A. Fuse/Battery damaged!`;
+        cells.forEach((c, i) => { if (state.circuit[i]) c.classList.add('burnt'); });
+        return;
+      }
+
+      const I = V / totalR;
+      const errors = [];
+      state.circuit.forEach((k, i) => {
+        if (!k) return;
+        const spec = PARTS[k];
+        if (spec.maxA && I > spec.maxA) {
+          errors.push(`${spec.label} overloaded (${I.toFixed(3)}A > max ${spec.maxA}A)`);
+          cells[i].classList.add('burnt');
+        } else {
+          cells[i].classList.add('on');
+        }
+      });
+
+      if (errors.length > 0) {
+        box.className = 'status-box err';
+        box.textContent = `❌ COMPONENT ERROR (I = ${I.toFixed(3)} A, R = ${totalR.toFixed(1)} Ω):\n• ` + errors.join('\n• ') + `\nFix: Add a 220Ω Resistor or lower the battery voltage.`;
+      } else {
+        box.className = 'status-box ok';
+        box.textContent = `✅ WORKING! Closed circuit is safe.\nVoltage: ${V} V | Total Resistance: ${totalR.toFixed(1)} Ω | Current: ${(I * 1000).toFixed(1)} mA (${I.toFixed(3)} A)`;
+      }
+    };
+
+    // 2. Home Build Safety Checker (230V AC India Standard)
+    document.getElementById('btnTestHome').onclick = () => {
+      const box = document.getElementById('homeStatus');
+      const mcbA = parseFloat(document.getElementById('mcbRating').value);
+      const placed = state.home.filter(Boolean);
+      const hasMCB = placed.includes('MCB');
+      const hasEarth = placed.includes('EARTH');
+      const totalW = placed.reduce((sum, k) => sum + (HOME_PARTS[k].w || 0), 0);
+      const currentA = totalW / 230;
+      const issues = [];
+
+      if (!hasMCB) issues.push('Missing MCB Breaker box (required for overload protection).');
+      if (!hasEarth) issues.push('Missing Earth Pit (shock hazard on AC/sockets).');
+      if (currentA > mcbA) issues.push(`OVERLOAD: Drawing ${currentA.toFixed(2)}A on a ${mcbA}A MCB! Breaker will trip.`);
+
+      if (issues.length > 0) {
+        box.className = 'status-box err';
+        box.textContent = `⚠️ HOME BUILD ISSUES (Total Load: ${totalW}W ≈ ${currentA.toFixed(2)}A @ 230V):\n• ` + issues.join('\n• ');
+      } else {
+        box.className = 'status-box ok';
+        box.textContent = `✅ SAFE HOME BUILD!\nTotal Load: ${totalW} W | Current: ${currentA.toFixed(2)} A / ${mcbA} A MCB\nGrounding & breaker protection verified.`;
+      }
+    };
+
+    // 3. Science Lab: Chemistry & Physics
+    const REACTIONS = {
+      'acid+base': { cls: 'ok', msg: '✅ Neutralization: HCl + NaOH → NaCl + H₂O (Salt + Water). Heat released (exothermic).' },
+      'acid+baking': { cls: 'warn', msg: '⚠️ Fizzing Reaction: Rapid CO₂ gas bubbles released. Safe in open ventilation.' },
+      'baking+vinegar': { cls: 'ok', msg: '✅ Safe Experiment: Produces CO₂ gas (classic volcano reaction), water, and sodium acetate.' },
+      'metal+water': { cls: 'err', msg: '🚨 HAZARDOUS! Sodium + Water reacts violently, producing flammable H₂ gas and flame risk!' },
+      'acid+metal': { cls: 'err', msg: '🚨 EXTREME HAZARD! Violent reaction releasing flammable hydrogen gas and corrosive splatter.' }
+    };
+    document.getElementById('btnMixChem').onclick = () => {
+      const a = document.getElementById('chemA').value;
+      const b = document.getElementById('chemB').value;
+      const box = document.getElementById('chemStatus');
+      if (a === b) {
+        box.className = 'status-box';
+        box.textContent = 'No chemical reaction: both containers hold the same substance.';
+        return;
+      }
+      const key = [a, b].sort().join('+');
+      const res = REACTIONS[key];
+      if (res) {
+        box.className = 'status-box ' + res.cls;
+        box.textContent = res.msg;
+      } else {
+        box.className = 'status-box ok';
+        box.textContent = `✅ Stable Mixture: No violent reaction expected between ${a} and ${b} at room temperature.`;
+      }
+    };
+
+    document.getElementById('btnCalcPhys').onclick = () => {
+      const L = parseFloat(document.getElementById('pendLen').value);
+      const m = parseFloat
