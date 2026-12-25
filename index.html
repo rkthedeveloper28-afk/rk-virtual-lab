@@ -3,438 +3,1217 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RK Virtual Lab</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
+  <title>RK Virtual Lab — Unified 3D Home, Circuit & Science Studio</title>
+  <meta name="theme-color" content="#0b1120" />
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --accent-2: #818cf8;
       --ok: #22c55e;
       --warn: #f59e0b;
       --err: #ef4444;
-      --border: #475569;
+      --border: #334155;
+      --pin-pos: #ef4444;
+      --pin-neg: #0f172a;
+      --pin-gnd: #10b981;
+      --pin-sig: #f59e0b;
     }
     [data-theme="light"] {
-      --bg: #f8fafc;
+      --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-2: #e2e8f0;
+      --surface-3: #cbd5e1;
       --text: #0f172a;
       --muted: #475569;
       --accent: #0284c7;
       --border: #cbd5e1;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; min-height: 100vh;
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
     }
     header {
       background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
-      position: sticky; top: 0; z-index: 20;
+      padding: 8px 14px; display: flex; align-items: center; justify-content: space-between;
+      z-index: 30; flex-shrink: 0;
     }
-    header h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.3px; }
-    .header-actions { display: flex; gap: 8px; }
+    header .brand { display: flex; align-items: center; gap: 8px; }
+    header h1 { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: 0.2px; }
+    header .badge {
+      font-size: 0.65rem; background: var(--accent); color: #082f49;
+      padding: 2px 6px; border-radius: 99px; font-weight: 700;
+    }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
     button, select, input {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 11px; font-size: 0.85rem; cursor: pointer;
+      border-radius: 8px; padding: 6px 10px; font-size: 0.82rem; cursor: pointer;
     }
-    button.primary { background: var(--accent); color: #082f49; border: none; font-weight: 600; }
-    button.danger { background: var(--err); color: #fff; border: none; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #082f49; border: none; font-weight: 700; }
+    button.success { background: var(--ok); color: #052e16; border: none; font-weight: 700; }
+    button.danger { background: var(--err); color: #fff; border: none; font-weight: 600; }
+    button.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+
     nav.tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; gap: 6px; padding: 6px 12px; background: var(--surface);
+      border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0;
     }
-    nav.tabs button.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
-    main { flex: 1; padding: 12px; max-width: 1100px; width: 100%; margin: 0 auto; }
-    .panel {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    nav.tabs button { white-space: nowrap; font-weight: 600; }
+
+    .workspace {
+      flex: 1; display: grid; grid-template-columns: 240px 1fr 270px;
+      overflow: hidden; min-height: 0;
     }
-    .panel.hidden { display: none; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .grid-board {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-      background: var(--bg); padding: 8px; border-radius: 10px; border: 1px dashed var(--border);
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+      aside.left, aside.right { max-height: 190px; overflow-y: auto; }
     }
-    @media (min-width: 700px) { .grid-board { grid-template-columns: repeat(8, 1fr); } }
-    .cell {
-      aspect-ratio: 1 / 1; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 8px; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; font-size: 0.72rem; text-align: center; padding: 4px;
-      user-select: none; position: relative; cursor: pointer;
+    aside {
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
     }
-    .cell.selected { outline: 2px solid var(--accent); }
-    .cell.has-item { background: var(--surface-2); font-weight: 600; }
-    .cell .icon { font-size: 1.25rem; line-height: 1.1; }
-    .cell.burnt { border-color: var(--err); background: rgba(239, 68, 68, 0.22); }
-    .cell.on { border-color: var(--ok); box-shadow: 0 0 10px rgba(34, 197, 94, 0.45); }
+    aside.right { border-right: none; border-left: 1px solid var(--border); }
+    .panel-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 700; margin: 2px 0; }
+
+    .palette-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .part-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px; text-align: center; cursor: grab; transition: 0.12s;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .part-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .part-card svg { width: 44px; height: 34px; }
+    .part-card span { font-size: 0.7rem; font-weight: 600; }
+
+    .stage-wrap {
+      position: relative; background: var(--bg); overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .stage-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+      padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .stage {
+      flex: 1; position: relative; overflow: auto;
+      background-image:
+        linear-gradient(to right, rgba(148,163,184,0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148,163,184,0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    #circuitCanvas { position: relative; width: 1200px; height: 760px; transform-origin: 0 0; }
+    svg#wireLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+    /* Placed Realistic Component */
+    .comp {
+      position: absolute; cursor: move; user-select: none; z-index: 10;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 4px 6px 6px; border-radius: 8px;
+      border: 1.5px solid transparent; transition: border-color 0.12s;
+    }
+    .comp.selected { border-color: var(--accent); background: rgba(56,189,248,0.08); }
+    .comp.on { filter: drop-shadow(0 0 8px rgba(34,197,94,0.75)); }
+    .comp.burnt { filter: drop-shadow(0 0 10px rgba(239,68,68,0.9)); border-color: var(--err); }
+    .comp .c-label { font-size: 0.65rem; font-weight: 700; margin-top: 2px; color: var(--text); white-space: nowrap; }
+    .comp .c-val { font-size: 0.6rem; color: var(--muted); }
+
+    /* Pins (+, -, GND, Signal) */
+    .pin {
+      position: absolute; width: 13px; height: 13px; border-radius: 50%;
+      border: 2px solid #fff; cursor: crosshair; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.55rem; font-weight: 900; color: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+      transition: transform 0.1s;
+    }
+    .pin:hover { transform: scale(1.35); }
+    .pin.pos { background: var(--pin-pos); }
+    .pin.neg { background: var(--pin-neg); border-color: #94a3b8; }
+    .pin.gnd { background: var(--pin-gnd); }
+    .pin.sig { background: var(--pin-sig); color: #0f172a; }
+    .pin-tag {
+      position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.92); color: #f8fafc; padding: 1px 4px;
+      border-radius: 3px; font-size: 0.55rem; font-weight: 700; white-space: nowrap;
+      pointer-events: none; border: 1px solid rgba(148,163,184,0.4);
+    }
+
+    /* Wire animations */
+    @keyframes flow { to { stroke-dashoffset: -24; } }
+    .wire-live { stroke-dasharray: 8 4; animation: flow 0.7s linear infinite; }
+
+    /* 3D Home Builder Canvas */
+    #home3dCanvas { width: 100%; height: 100%; display: block; cursor: grab; background: radial-gradient(circle at center, #1e293b 0%, #0b1120 100%); }
+    #home3dCanvas:active { cursor: grabbing; }
+
+    /* Science Lab Realistic Bottles & Bench */
+    .chem-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; padding: 10px; }
+    .chem-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 6px; text-align: center; cursor: pointer; transition: 0.12s;
+    }
+    .chem-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .chem-card.selected { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(34,197,94,0.35); }
+    .chem-card svg { width: 58px; height: 74px; }
+    .chem-name { font-size: 0.72rem; font-weight: 700; margin-top: 4px; }
+    .chem-formula { font-size: 0.65rem; color: var(--accent); }
+    .hazard {
+      display: inline-block; margin-top: 3px; font-size: 0.58rem; padding: 1px 5px;
+      border-radius: 4px; font-weight: 700; background: #334155; color: #f8fafc;
+    }
+    .hazard.corrosive { background: #dc2626; }
+    .hazard.flammable { background: #d97706; }
+    .hazard.safe { background: #16a34a; }
+    .hazard.toxic { background: #7c3aed; }
+
+    .beaker-stage {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center;
+      padding: 14px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; margin: 10px;
+    }
+    @keyframes bubbleUp {
+      0% { transform: translateY(0); opacity: 0.9; }
+      100% { transform: translateY(-55px); opacity: 0; }
+    }
+    .bubble { animation: bubbleUp 1.3s ease-in infinite; }
+
     .status-box {
-      padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; line-height: 1.45;
-      border-left: 4px solid var(--accent); background: var(--bg); margin-top: 10px;
-      white-space: pre-line;
+      padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; line-height: 1.4;
+      background: var(--bg); border-left: 4px solid var(--accent); white-space: pre-line;
     }
     .status-box.ok { border-left-color: var(--ok); }
     .status-box.warn { border-left-color: var(--warn); }
     .status-box.err { border-left-color: var(--err); }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
-    .row label { font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+
+    .hidden { display: none !important; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px; text-align: center; }
+    .kpi .num { font-size: 1rem; font-weight: 800; color: var(--accent); }
+    .kpi .lbl { font-size: 0.65rem; color: var(--muted); }
     .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
-      align-items: center; justify-content: center; z-index: 50; padding: 16px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none;
+      align-items: center; justify-content: center; z-index: 60; padding: 14px;
     }
     .modal.open { display: flex; }
     .modal-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; width: 100%; max-width: 380px;
+      padding: 16px; width: 100%; max-width: 400px;
     }
+    .prop-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; font-size: 0.78rem; }
+    .prop-row label { color: var(--muted); font-weight: 600; }
+    .unified-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 12px; }
+    .u-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .u-card h3 { margin: 0 0 8px; font-size: 0.92rem; }
   </style>
 </head>
 <body>
   <header>
-    <h1>⚡ RK Virtual Lab</h1>
+    <div class="brand">
+      <h1>⚡ RK Virtual Lab</h1>
+      <span class="badge">UNIFIED 3D</span>
+    </div>
     <div class="header-actions">
-      <button id="btnTheme" title="Toggle Theme">🌓</button>
+      <button id="btnExport" title="Export JSON Plan">💾 Export</button>
+      <button id="btnTheme" title="Dark / Light">🌓</button>
       <button id="btnSettings" title="Settings">⚙️</button>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="active" data-tab="circuitTab">⚡ Circuits</button>
-    <button data-tab="homeTab">🏠 Home Build</button>
-    <button data-tab="scienceTab">🧪 Science Lab</button>
+    <button class="active" data-tab="circuit">⚡ Circuit Lab (Pins +, -, GND)</button>
+    <button data-tab="home3d">🏠 Home Builder 3D (Inch Plan)</button>
+    <button data-tab="science">🧪 Science & Chemical Lab</button>
+    <button data-tab="master">🔗 Unified Master Plan</button>
   </nav>
 
-  <main>
-    <!-- 1. ELECTRIC CIRCUITS TAB -->
-    <section id="circuitTab" class="panel">
-      <div class="row">
-        <label>Select Part to Place
-          <select id="partSelect">
-            <option value="BATTERY">🔋 Battery (9V)</option>
-            <option value="WIRE">➖ Wire (0Ω)</option>
-            <option value="SWITCH">🔘 Switch (Closed/ON)</option>
-            <option value="SWITCH_OFF">⭕ Switch (Open/OFF)</option>
-            <option value="RESISTOR">〰️ Resistor (220Ω)</option>
-            <option value="LED">💡 LED (Max 0.03A, 100Ω)</option>
-            <option value="BULB">🔆 Bulb (Max 0.5A, 20Ω)</option>
-            <option value="FUSE">🛡️ Fuse (Max 0.5A)</option>
-            <option value="MOTOR">⚙️ Motor (15Ω)</option>
-            <option value="ERASE">🧹 Erase Slot</option>
-          </select>
-        </label>
-        <label>Battery Voltage (V)
-          <input id="batVoltage" type="number" value="9" min="1" max="240" style="width:85px" />
-        </label>
-        <button class="primary" id="btnTestCircuit">▶ Run Check</button>
-        <button id="btnClearCircuit">Clear</button>
-      </div>
-      <div id="circuitBoard" class="grid-board"></div>
-      <div id="circuitStatus" class="status-box">Tap grid slots to place your circuit parts manually. Add a Battery, Wires/Switch, and a Load (LED, Bulb, or Motor), then tap "Run Check".</div>
-    </section>
+  <!-- ==================== TAB 1: CIRCUIT LAB ==================== -->
+  <div id="tab-circuit" class="workspace">
+    <aside class="left">
+      <div class="panel-title">Power & Ground</div>
+      <div class="palette-grid" id="pal-power"></div>
+      <div class="panel-title">Passive & Switches</div>
+      <div class="palette-grid" id="pal-passive"></div>
+      <div class="panel-title">Outputs & Sensors</div>
+      <div class="palette-grid" id="pal-output"></div>
+      <div class="panel-title">MCU & Relays</div>
+      <div class="palette-grid" id="pal-mcu"></div>
+    </aside>
 
-    <!-- 2. HOME BUILD TAB -->
-    <section id="homeTab" class="panel hidden">
-      <div class="row">
-        <label>Select Home Element
-          <select id="homePartSelect">
-            <option value="MCB">⚡ MCB Breaker (Main)</option>
-            <option value="EARTH">🌍 Earth Pit (Ground)</option>
-            <option value="LIGHT">💡 LED Light (15W)</option>
-            <option value="FAN">🌀 Ceiling Fan (75W)</option>
-            <option value="SOCKET">🔌 Power Socket (300W)</option>
-            <option value="AC">❄️ AC Unit (1500W)</option>
-            <option value="WALL">🧱 Wall Block</option>
-            <option value="ERASE">🧹 Erase Slot</option>
+    <div class="stage-wrap">
+      <div class="stage-bar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button id="btnModeSelect" class="active">✋ Move</button>
+          <button id="btnModeWire">🔌 Wire Pin→Pin</button>
+          <select id="wireColor" title="Wire Color">
+            <option value="#ef4444">🔴 +VCC (Red)</option>
+            <option value="#10b981">🟢 GND (Green)</option>
+            <option value="#0f172a">⚫ -NEG (Black)</option>
+            <option value="#f59e0b">🟡 Signal (Gold)</option>
+            <option value="#38bdf8">🔵 Data (Blue)</option>
           </select>
-        </label>
-        <label>MCB Rating (A)
-          <select id="mcbRating">
-            <option value="6">6A (Light/Fan)</option>
-            <option value="10">10A (Standard)</option>
-            <option value="16" selected>16A (Power)</option>
-            <option value="32">32A (Heavy)</option>
-          </select>
-        </label>
-        <button class="primary" id="btnTestHome">▶ Check Safety</button>
-        <button id="btnClearHome">Clear</button>
+          <button id="btnUndoWire">↩ Undo Wire</button>
+          <button id="btnClearCircuit" class="danger">Clear</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="btnZoomOut">−</button>
+          <span id="zoomLbl" style="font-size:0.75rem;color:var(--muted)">100%</span>
+          <button id="btnZoomIn">+</button>
+          <button id="btnRunCircuit" class="success">▶ Run & Check</button>
+        </div>
       </div>
-      <div id="homeBoard" class="grid-board"></div>
-      <div id="homeStatus" class="status-box">Place walls, MCB breaker, Earth pit, lights, fans, sockets, and AC units manually. Tap "Check Safety" to verify total wattage at 230V and breaker overload risk.</div>
-    </section>
-
-    <!-- 3. SCIENCE LAB TAB -->
-    <section id="scienceTab" class="panel hidden">
-      <h3 style="margin-top:0">🧪 Chemistry Reaction Checker</h3>
-      <div class="row">
-        <label>Chemical A
-          <select id="chemA">
-            <option value="water">Water (H₂O)</option>
-            <option value="acid">Hydrochloric Acid (HCl)</option>
-            <option value="base">Sodium Hydroxide (NaOH)</option>
-            <option value="metal">Sodium Metal (Na)</option>
-            <option value="baking">Baking Soda (NaHCO₃)</option>
-            <option value="vinegar">Vinegar (CH₃COOH)</option>
-          </select>
-        </label>
-        <label>Chemical B
-          <select id="chemB">
-            <option value="water">Water (H₂O)</option>
-            <option value="acid">Hydrochloric Acid (HCl)</option>
-            <option value="base">Sodium Hydroxide (NaOH)</option>
-            <option value="metal">Sodium Metal (Na)</option>
-            <option value="baking">Baking Soda (NaHCO₃)</option>
-            <option value="vinegar">Vinegar (CH₃COOH)</option>
-          </select>
-        </label>
-        <button class="primary" id="btnMixChem">Mix & Check</button>
+      <div class="stage" id="circuitStage">
+        <div id="circuitCanvas">
+          <svg id="wireLayer"></svg>
+        </div>
       </div>
-      <div id="chemStatus" class="status-box">Pick two chemicals to test if the reaction is safe, neutralizing, fizzing, or hazardous.</div>
+    </div>
 
-      <hr style="border-color:var(--border); margin:16px 0" />
-
-      <h3 style="margin-top:0">⚖️ Physics Pendulum & Energy Lab</h3>
-      <div class="row">
-        <label>String Length (m)
-          <input id="pendLen" type="number" step="0.1" min="0.1" max="20" value="1.0" style="width:90px" />
-        </label>
-        <label>Mass (kg)
-          <input id="pendMass" type="number" step="0.1" min="0.1" max="100" value="2.0" style="width:90px" />
-        </label>
-        <label>Gravity (m/s²)
-          <input id="pendGrav" type="number" step="0.1" min="0.1" max="30" value="9.8" style="width:90px" />
-        </label>
-        <button class="primary" id="btnCalcPhys">Run Physics Check</button>
+    <aside class="right">
+      <div class="panel-title">Live Simulation Readout</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="num" id="kpiV">0.0V</div><div class="lbl">Source Voltage</div></div>
+        <div class="kpi"><div class="num" id="kpiI">0mA</div><div class="lbl">Loop Current</div></div>
+        <div class="kpi"><div class="num" id="kpiR">0Ω</div><div class="lbl">Total Load R</div></div>
+        <div class="kpi"><div class="num" id="kpiW">0.0W</div><div class="lbl">Power Draw</div></div>
       </div>
-      <div id="physStatus" class="status-box">Enter length, mass, and gravity manually to compute oscillation period and potential energy at 1m drop.</div>
-    </section>
-  </main>
+      <div id="circuitStatus" class="status-box">Tap any component on the left to place it on the board. Switch to "Wire Pin→Pin" and tap two pin dots (+, -, GND, etc.) to connect them manually.</div>
+
+      <div class="panel-title" style="margin-top:6px;">Property Inspector</div>
+      <div id="inspector">
+        <div style="font-size:0.75rem;color:var(--muted);">Select a placed component to edit its voltage, resistance, label, or pin mapping.</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== TAB 2: HOME BUILDER 3D ==================== -->
+  <div id="tab-home3d" class="workspace hidden">
+    <aside class="left">
+      <div class="panel-title">Room Dimensions (Inches)</div>
+      <div class="prop-row">
+        <label>Width (inches): <span id="roomWLbl">144" (12 ft)</span></label>
+        <input type="range" id="roomW" min="72" max="360" step="12" value="144" />
+      </div>
+      <div class="prop-row">
+        <label>Depth (inches): <span id="roomDLbl">120" (10 ft)</span></label>
+        <input type="range" id="roomD" min="72" max="300" step="12" value="120" />
+      </div>
+      <div class="prop-row">
+        <label>Wall Height (inches): <span id="roomHLbl">120" (10 ft)</span></label>
+        <input type="range" id="roomH" min="84" max="168" step="6" value="120" />
+      </div>
+
+      <div class="panel-title" style="margin-top:6px;">Add 3D Structure & Electrical</div>
+      <div class="palette-grid">
+        <button onclick="addHomeObj('MCB')">⚡ MCB Box</button>
+        <button onclick="addHomeObj('EARTH')">🌍 Earth Pit</button>
+        <button onclick="addHomeObj('LIGHT')">💡 LED Light</button>
+        <button onclick="addHomeObj('FAN')">🌀 Fan</button>
+        <button onclick="addHomeObj('AC')">❄️ AC Unit</button>
+        <button onclick="addHomeObj('SOCKET')">🔌 Socket</button>
+        <button onclick="addHomeObj('DOOR')">🚪 Door</button>
+        <button onclick="addHomeObj('WINDOW')">🪟 Window</button>
+        <button onclick="addHomeObj('BENCH')">🧪 Lab Bench</button>
+        <button onclick="addHomeObj('WALL')">🧱 Inner Wall</button>
+      </div>
+      <button id="btnClearHome" class="danger" style="margin-top:6px;">Clear Room Objects</button>
+    </aside>
+
+    <div class="stage-wrap">
+      <div class="stage-bar">
+        <div style="font-size:0.8rem;font-weight:600;">3D Isometric Room — Drag to Rotate • Scroll/Buttons to Zoom</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="camYaw -= 0.25; draw3D();">⟲ Rotate L</button>
+          <button onclick="camYaw += 0.25; draw3D();">⟳ Rotate R</button>
+          <button onclick="camZoom = Math.min(2.2, camZoom + 0.15); draw3D();">Zoom +</button>
+          <button onclick="camZoom = Math.max(0.5, camZoom - 0.15); draw3D();">Zoom −</button>
+          <button onclick="camYaw = 0.78; camPitch = 0.55; camZoom = 1; draw3D();">Reset View</button>
+        </div>
+      </div>
+      <canvas id="home3dCanvas"></canvas>
+    </div>
+
+    <aside class="right">
+      <div class="panel-title">230V AC Safety & Inch Report</div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="num" id="homeArea">120</div><div class="lbl">Area (sq.ft)</div></div>
+        <div class="kpi"><div class="num" id="homeW">0W</div><div class="lbl">Total Load</div></div>
+        <div class="kpi"><div class="num" id="homeA">0.0A</div><div class="lbl">Current @230V</div></div>
+        <div class="kpi"><div class="num" id="homeObjs">0</div><div class="lbl">3D Items</div></div>
+      </div>
+      <div class="prop-row" style="margin-top:6px;">
+        <label>Main MCB Rating (A)</label>
+        <select id="mcbRating">
+          <option value="6">6A (Lighting)</option>
+          <option value="10">10A (Room)</option>
+          <option value="16" selected>16A (Power/AC)</option>
+          <option value="32">32A (Main Home)</option>
+        </select>
+      </div>
+      <button class="success" onclick="checkHomeSafety()">▶ Verify Home Build</button>
+      <div id="homeStatus" class="status-box">Place MCB, Earth Pit, Lights, AC, and Lab Bench inside the 3D room. Every inch is scaled 1:1 on the floor grid.</div>
+    </aside>
+  </div>
+
+  <!-- ==================== TAB 3: SCIENCE & CHEMICAL LAB ==================== -->
+  <div id="tab-science" class="workspace hidden">
+    <aside class="left">
+      <div class="panel-title">Reaction Controls</div>
+      <div class="prop-row">
+        <label>Selected Chemical A</label>
+        <div id="selChemA" style="font-weight:700;color:var(--accent);">None</div>
+      </div>
+      <div class="prop-row">
+        <label>Selected Chemical B</label>
+        <div id="selChemB" style="font-weight:700;color:var(--ok);">None</div>
+      </div>
+      <div class="prop-row">
+        <label>Volume (mL)</label>
+        <input type="number" id="chemVol" value="100" min="10" max="1000" step="10" />
+      </div>
+      <button class="success" onclick="mixChemicals()">⚗️ Mix & Analyze</button>
+      <button onclick="resetBeaker()">Clear Selection</button>
+      <hr style="border-color:var(--border);width:100%;" />
+      <div class="panel-title">Physics Lab Quick Check</div>
+      <div class="prop-row"><label>Length (m)</label><input type="number" id="pLen" value="1.2" step="0.1" /></div>
+      <div class="prop-row"><label>Mass (kg)</label><input type="number" id="pMass" value="2.5" step="0.1" /></div>
+      <div class="prop-row"><label>Gravity (m/s²)</label><input type="number" id="pGrav" value="9.8" step="0.1" /></div>
+      <button class="primary" onclick="calcPhysics()">Run Physics</button>
+    </aside>
+
+    <div class="stage-wrap" style="overflow-y:auto;">
+      <div class="beaker-stage">
+        <svg id="reactionBeaker" width="150" height="170" viewBox="0 0 150 170">
+          <!-- Lab Stand & Glass Beaker -->
+          <rect x="20" y="150" width="110" height="8" rx="4" fill="#475569" />
+          <path d="M35 28 L115 28 L115 142 Q115 150 105 150 L45 150 Q35 150 35 142 Z" fill="rgba(226,232,240,0.08)" stroke="#94a3b8" stroke-width="3" />
+          <!-- Liquid -->
+          <rect id="beakerLiquid" x="37" y="95" width="76" height="53" rx="4" fill="#38bdf8" opacity="0.72" />
+          <ellipse id="beakerTop" cx="75" cy="95" rx="38" ry="6" fill="#7dd3fc" opacity="0.85" />
+          <!-- Bubbles container -->
+          <g id="beakerBubbles"></g>
+          <!-- Graduation marks -->
+          <line x1="42" y1="60" x2="54" y2="60" stroke="#cbd5e1" stroke-width="1.5" />
+          <line x1="42" y1="85" x2="50" y2="85" stroke="#cbd5e1" stroke-width="1.5" />
+          <line x1="42" y1="110" x2="54" y2="110" stroke="#cbd5e1" stroke-width="1.5" />
+          <line x1="42" y1="135" x2="50" y2="135" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="58" y="64" font-size="9" fill="#cbd5e1">300mL</text>
+          <text x="58" y="114" font-size="9" fill="#cbd5e1">150mL</text>
+          <!-- Rim -->
+          <ellipse cx="75" cy="28" rx="40" ry="6" fill="none" stroke="#cbd5e1" stroke-width="3" />
+        </svg>
+        <div style="max-width:360px;">
+          <div style="font-weight:700;font-size:1rem;margin-bottom:6px;">Realistic Reaction Beaker</div>
+          <div id="chemResult" class="status-box">Click any two realistic chemical bottles below to pour them into the beaker and test reaction safety, heat, gas, and pH.</div>
+          <div id="physResult" class="status-box" style="margin-top:8px;">Physics readout will appear here.</div>
+        </div>
+      </div>
+
+      <div class="panel-title" style="padding:0 12px;">Realistic Chemical Reagent Shelf (Click to Select A & B)</div>
+      <div class="chem-shelf" id="chemShelf"></div>
+    </div>
+
+    <aside class="right">
+      <div class="panel-title">Safety & Ventilation Link</div>
+      <div class="status-box warn" id="chemSafetyLink">Hazardous reactions automatically flag the Home 3D Lab Bench for exhaust fan / ventilation requirements.</div>
+      <div class="panel-title" style="margin-top:8px;">Active Lab Bench Power</div>
+      <div class="kpi"><div class="num" id="sciPowerLink">0W</div><div class="lbl">Linked Circuit Draw</div></div>
+    </aside>
+  </div>
+
+  <!-- ==================== TAB 4: UNIFIED MASTER PLAN ==================== -->
+  <div id="tab-master" class="stage-wrap hidden" style="overflow-y:auto;">
+    <div style="padding:14px 14px 0;">
+      <h2 style="margin:0 0 4px;font-size:1.15rem;">🔗 Unified Master Plan — Everything Connected</h2>
+      <div style="font-size:0.84rem;color:var(--muted);">One live blueprint combining your Electric Circuit, 3D Home Layout (inch-by-inch), and Science Lab chemicals & power.</div>
+    </div>
+    <div class="unified-grid" id="masterGrid"></div>
+    <div style="padding:0 14px 18px;">
+      <button class="success" onclick="renderMasterPlan()">🔄 Refresh Master Check</button>
+    </div>
+  </div>
 
   <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="modal">
     <div class="modal-card">
-      <h3 style="margin-top:0">⚙️ Settings & Storage</h3>
-      <p style="font-size:0.85rem; color:var(--muted)">
-        All builds save automatically to your browser's localStorage for offline use.
-      </p>
-      <div class="row" style="flex-direction:column; align-items:stretch">
-        <button class="primary" id="btnUpdateSW">🔄 Check for Updates (Refresh Cache)</button>
-        <button class="danger" id="btnResetAll">🗑️ Reset All Saved Data</button>
-        <button id="btnCloseSettings">Close</button>
+      <h3 style="margin-top:0">⚙️ Settings & Local Storage</h3>
+      <p style="font-size:0.82rem;color:var(--muted)">All circuits, 3D room inch plans, and lab experiments auto-save offline in your browser.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="primary" onclick="location.reload()">🔄 Reload & Refresh App</button>
+        <button class="danger" onclick="localStorage.removeItem('rk_vlab_v3');location.reload();">🗑️ Reset All Saved Data</button>
+        <button onclick="document.getElementById('settingsModal').classList.remove('open')">Close</button>
       </div>
     </div>
   </div>
 
   <script>
-    const PARTS = {
-      BATTERY: { icon: '🔋', label: 'BAT', r: 0.5 },
-      WIRE: { icon: '➖', label: 'WIRE', r: 0.1 },
-      SWITCH: { icon: '🔘', label: 'ON', r: 0.1 },
-      SWITCH_OFF: { icon: '⭕', label: 'OFF', r: Infinity },
-      RESISTOR: { icon: '〰️', label: '220Ω', r: 220 },
-      LED: { icon: '💡', label: 'LED', r: 100, maxA: 0.03 },
-      BULB: { icon: '🔆', label: 'BULB', r: 20, maxA: 0.5 },
-      FUSE: { icon: '🛡️', label: 'FUSE', r: 0.1, maxA: 0.5 },
-      MOTOR: { icon: '⚙️', label: 'MOT', r: 15, maxA: 1.5 }
-    };
-    const HOME_PARTS = {
-      MCB: { icon: '⚡', label: 'MCB', w: 0 },
-      EARTH: { icon: '🌍', label: 'EARTH', w: 0 },
-      LIGHT: { icon: '💡', label: '15W', w: 15 },
-      FAN: { icon: '🌀', label: '75W', w: 75 },
-      SOCKET: { icon: '🔌', label: '300W', w: 300 },
-      AC: { icon: '❄️', label: '1500W', w: 1500 },
-      WALL: { icon: '🧱', label: 'WALL', w: 0 }
+    // =========================================================================
+    // 1. REALISTIC COMPONENT LIBRARY WITH EXPLICIT +, -, GND & NAMED PINS
+    // =========================================================================
+    const COMP_DEFS = {
+      // Power & Ground
+      BAT9V: {
+        cat: 'power', name: '9V Battery', v: 9, r: 0.5,
+        pins: [
+          { id: 'pos', label: '+9V', type: 'pos', x: 16, y: 0 },
+          { id: 'neg', label: '-GND', type: 'neg', x: 46, y: 0 }
+        ],
+        svg: `<svg width="62" height="68" viewBox="0 0 62 68">
+          <rect x="12" y="2" width="12" height="8" rx="2" fill="#ef4444"/>
+          <rect x="38" y="2" width="12" height="8" rx="2" fill="#94a3b8"/>
+          <rect x="6" y="10" width="50" height="54" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+          <rect x="6" y="10" width="50" height="18" rx="4" fill="#d97706"/>
+          <text x="31" y="23" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">9V</text>
+          <text x="18" y="42" text-anchor="middle" font-size="12" font-weight="900" fill="#ef4444">+</text>
+          <text x="44" y="42" text-anchor="middle" font-size="12" font-weight="900" fill="#cbd5e1">−</text>
+        </svg>`
+      },
+      PS5V: {
+        cat: 'power', name: '5V DC Supply', v: 5, r: 0.2,
+        pins: [
+          { id: 'vcc', label: '+5V', type: 'pos', x: 18, y: 54 },
+          { id: 'gnd', label: 'GND', type: 'gnd', x: 52, y: 54 }
+        ],
+        svg: `<svg width="70" height="54" viewBox="0 0 70 54">
+          <rect x="4" y="4" width="62" height="44" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="12" y="12" width="46" height="16" rx="3" fill="#082f49"/>
+          <text x="35" y="24" text-anchor="middle" font-size="10" font-weight="800" fill="#38bdf8">5.0V DC</text>
+          <text x="20" y="42" font-size="8" font-weight="700" fill="#ef4444">+V</text>
+          <text x="43" y="42" font-size="8" font-weight="700" fill="#10b981">GND</text>
+        </svg>`
+      },
+      GND: {
+        cat: 'power', name: 'Earth / GND', v: 0, r: 0,
+        pins: [{ id: 'gnd', label: 'GND', type: 'gnd', x: 25, y: 4 }],
+        svg: `<svg width="50" height="44" viewBox="0 0 50 44">
+          <line x1="25" y1="4" x2="25" y2="20" stroke="#10b981" stroke-width="3"/>
+          <line x1="9" y1="20" x2="41" y2="20" stroke="#10b981" stroke-width="3"/>
+          <line x1="15" y1="27" x2="35" y2="27" stroke="#10b981" stroke-width="3"/>
+          <line x1="20" y1="34" x2="30" y2="34" stroke="#10b981" stroke-width="3"/>
+        </svg>`
+      },
+
+      // Passive & Switches
+      RESISTOR: {
+        cat: 'passive', name: 'Resistor', r: 220,
+        pins: [
+          { id: 'a', label: 'PIN1', type: 'sig', x: 2, y: 20 },
+          { id: 'b', label: 'PIN2', type: 'sig', x: 74, y: 20 }
+        ],
+        svg: `<svg width="76" height="40" viewBox="0 0 76 40">
+          <line x1="2" y1="20" x2="18" y2="20" stroke="#cbd5e1" stroke-width="3"/>
+          <line x1="58" y1="20" x2="74" y2="20" stroke="#cbd5e1" stroke-width="3"/>
+          <rect x="18" y="10" width="40" height="20" rx="8" fill="#d6b48a" stroke="#78350f" stroke-width="1.5"/>
+          <rect x="24" y="10" width="4" height="20" fill="#dc2626"/>
+          <rect x="31" y="10" width="4" height="20" fill="#dc2626"/>
+          <rect x="38" y="10" width="4" height="20" fill="#78350f"/>
+          <rect x="48" y="10" width="4" height="20" fill="#eab308"/>
+        </svg>`
+      },
+      CAP: {
+        cat: 'passive', name: 'Capacitor', r: 1000,
+        pins: [
+          { id: 'pos', label: '+', type: 'pos', x: 16, y: 50 },
+          { id: 'neg', label: '-', type: 'neg', x: 38, y: 50 }
+        ],
+        svg: `<svg width="54" height="52" viewBox="0 0 54 52">
+          <rect x="10" y="6" width="34" height="36" rx="5" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+          <rect x="34" y="6" width="10" height="36" rx="2" fill="#cbd5e1"/>
+          <text x="23" y="29" font-size="9" font-weight="800" fill="#fff">100µF</text>
+          <line x1="16" y1="42" x2="16" y2="52" stroke="#ef4444" stroke-width="3"/>
+          <line x1="38" y1="42" x2="38" y2="52" stroke="#cbd5e1" stroke-width="3"/>
+        </svg>`
+      },
+      SWITCH: {
+        cat: 'passive', name: 'Toggle Switch', r: 0.1, closed: true,
+        pins: [
+          { id: 'in', label: 'COM', type: 'sig', x: 2, y: 24 },
+          { id: 'out', label: 'NO', type: 'sig', x: 66, y: 24 }
+        ],
+        svg: `<svg width="68" height="44" viewBox="0 0 68 44">
+          <rect x="12" y="10" width="44" height="26" rx="5" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+          <circle cx="16" cy="24" r="4" fill="#f59e0b"/>
+          <circle cx="52" cy="24" r="4" fill="#f59e0b"/>
+          <line x1="16" y1="24" x2="50" y2="16" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+        </svg>`
+      },
+      FUSE: {
+        cat: 'passive', name: 'Glass Fuse', r: 0.1, maxA: 0.5,
+        pins: [
+          { id: 'a', label: 'IN', type: 'sig', x: 2, y: 18 },
+          { id: 'b', label: 'OUT', type: 'sig', x: 68, y: 18 }
+        ],
+        svg: `<svg width="70" height="36" viewBox="0 0 70 36">
+          <rect x="4" y="10" width="14" height="16" fill="#cbd5e1"/>
+          <rect x="52" y="10" width="14" height="16" fill="#cbd5e1"/>
+          <rect x="18" y="10" width="34" height="16" fill="rgba(226,232,240,0.22)" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="18" y1="18" x2="52" y2="18" stroke="#f59e0b" stroke-width="2"/>
+        </svg>`
+      },
+
+      // Outputs & Sensors
+      LED: {
+        cat: 'output', name: 'LED (Red)', r: 100, maxA: 0.03,
+        pins: [
+          { id: 'anode', label: '+A', type: 'pos', x: 18, y: 50 },
+          { id: 'cathode', label: '-K', type: 'neg', x: 36, y: 50 }
+        ],
+        svg: `<svg width="54" height="52" viewBox="0 0 54 52">
+          <path d="M14 26 Q14 6 27 6 Q40 6 40 26 Z" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/>
+          <rect x="11" y="26" width="32" height="6" rx="2" fill="#dc2626"/>
+          <line x1="18" y1="32" x2="18" y2="52" stroke="#ef4444" stroke-width="3"/>
+          <line x1="36" y1="32" x2="36" y2="48" stroke="#94a3b8" stroke-width="3"/>
+        </svg>`
+      },
+      BULB: {
+        cat: 'output', name: '12V Bulb', r: 24, maxA: 0.6,
+        pins: [
+          { id: 'a', label: '+', type: 'pos', x: 18, y: 54 },
+          { id: 'b', label: '−', type: 'neg', x: 38, y: 54 }
+        ],
+        svg: `<svg width="56" height="56" viewBox="0 0 56 56">
+          <circle cx="28" cy="22" r="16" fill="rgba(250,204,21,0.35)" stroke="#fde047" stroke-width="2"/>
+          <path d="M22 30 Q28 18 34 30" fill="none" stroke="#f59e0b" stroke-width="2"/>
+          <rect x="20" y="37" width="16" height="14" rx="2" fill="#94a3b8"/>
+        </svg>`
+      },
+      MOTOR: {
+        cat: 'output', name: 'DC Motor', r: 15, maxA: 1.5,
+        pins: [
+          { id: 'pos', label: '+M', type: 'pos', x: 14, y: 50 },
+          { id: 'neg', label: '-M', type: 'neg', x: 42, y: 50 }
+        ],
+        svg: `<svg width="56" height="52" viewBox="0 0 56 52">
+          <circle cx="28" cy="26" r="20" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="28" y="31" text-anchor="middle" font-size="14" font-weight="900" fill="#38bdf8">M</text>
+          <rect x="24" y="2" width="8" height="8" rx="2" fill="#e2e8f0"/>
+        </svg>`
+      },
+      BUZZER: {
+        cat: 'output', name: 'Buzzer', r: 60, maxA: 0.1,
+        pins: [
+          { id: 'pos', label: '+', type: 'pos', x: 16, y: 48 },
+          { id: 'neg', label: 'GND', type: 'gnd', x: 38, y: 48 }
+        ],
+        svg: `<svg width="54" height="50" viewBox="0 0 54 50">
+          <circle cx="27" cy="24" r="19" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+          <circle cx="27" cy="24" r="6" fill="#334155"/>
+          <text x="15" y="16" font-size="9" font-weight="900" fill="#ef4444">+</text>
+        </svg>`
+      },
+
+      // MCU & Relays
+      ESP32: {
+        cat: 'mcu', name: 'ESP32 DevKit', r: 120, maxA: 0.5,
+        pins: [
+          { id: 'vin', label: 'VIN', type: 'pos', x: 4, y: 18 },
+          { id: 'gnd', label: 'GND', type: 'gnd', x: 4, y: 42 },
+          { id: '3v3', label: '3V3', type: 'pos', x: 4, y: 66 },
+          { id: 'd2', label: 'D2', type: 'sig', x: 76, y: 18 },
+          { id: 'd4', label: 'D4', type: 'sig', x: 76, y: 42 },
+          { id: 'a0', label: 'A0', type: 'sig', x: 76, y: 66 }
+        ],
+        svg: `<svg width="80" height="84" viewBox="0 0 80 84">
+          <rect x="8" y="4" width="64" height="76" rx="5" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+          <rect x="20" y="14" width="40" height="34" rx="3" fill="#94a3b8"/>
+          <text x="40" y="34" text-anchor="middle" font-size="8" font-weight="900" fill="#0f172a">ESP32</text>
+          <rect x="28" y="64" width="24" height="14" rx="2" fill="#cbd5e1"/>
+        </svg>`
+      },
+      RELAY: {
+        cat: 'mcu', name: '5V Relay', r: 70, maxA: 2.0,
+        pins: [
+          { id: 'vcc', label: 'VCC', type: 'pos', x: 4, y: 16 },
+          { id: 'gnd', label: 'GND', type: 'gnd', x: 4, y: 34 },
+          { id: 'in', label: 'IN', type: 'sig', x: 4, y: 52 },
+          { id: 'com', label: 'COM', type: 'sig', x: 72, y: 24 },
+          { id: 'no', label: 'NO', type: 'sig', x: 72, y: 46 }
+        ],
+        svg: `<svg width="76" height="66" viewBox="0 0 76 66">
+          <rect x="8" y="6" width="60" height="54" rx="4" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+          <text x="38" y="36" text-anchor="middle" font-size="9" font-weight="900" fill="#fff">RELAY</text>
+          <text x="38" y="48" text-anchor="middle" font-size="7" fill="#dbeafe">10A 250VAC</text>
+        </svg>`
+      }
     };
 
-    const SLOTS = 24;
-    let state = JSON.parse(localStorage.getItem('rk_vlab_state') || 'null') || {
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    let state = JSON.parse(localStorage.getItem('rk_vlab_v3') || 'null') || {
       theme: 'dark',
-      circuit: Array(SLOTS).fill(null),
-      home: Array(SLOTS).fill(null)
+      comps: [
+        { id: 'c1', type: 'BAT9V', x: 120, y: 180, v: 9, r: 0.5, label: 'Main 9V' },
+        { id: 'c2', type: 'RESISTOR', x: 310, y: 140, r: 220, label: 'R1 220Ω' },
+        { id: 'c3', type: 'LED', x: 520, y: 170, r: 100, label: 'LED1 Red' }
+      ],
+      wires: [
+        { id: 'w1', from: 'c1:pos', to: 'c2:a', color: '#ef4444' },
+        { id: 'w2', from: 'c2:b', to: 'c3:anode', color: '#ef4444' },
+        { id: 'w3', from: 'c3:cathode', to: 'c1:neg', color: '#10b981' }
+      ],
+      homeObjs: [
+        { id: 'h1', type: 'MCB', x: -50, z: -45, w: 14, h: 18, d: 8, label: 'MCB Box', watts: 0 },
+        { id: 'h2', type: 'EARTH', x: -60, z: 45, w: 12, h: 6, d: 12, label: 'Earth Pit', watts: 0 },
+        { id: 'h3', type: 'LIGHT', x: 0, z: 0, w: 14, h: 4, d: 14, label: 'LED Light', watts: 18 },
+        { id: 'h4', type: 'BENCH', x: 32, z: -20, w: 40, h: 24, d: 22, label: 'Science Bench', watts: 0 }
+      ]
     };
-
-    const saveState = () => localStorage.setItem('rk_vlab_state', JSON.stringify(state));
+    const saveState = () => localStorage.setItem('rk_vlab_v3', JSON.stringify(state));
     document.documentElement.setAttribute('data-theme', state.theme);
+
+    let mode = 'select'; // 'select' | 'wire'
+    let selectedCompId = null;
+    let wireStartPin = null;
+    let zoom = 1;
+    let lastSim = { V: 0, I: 0, R: 0, W: 0, ok: false, msg: '' };
 
     // Tabs
     document.querySelectorAll('nav.tabs button').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
         btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+        ['circuit','home3d','science','master'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
+        });
+        if (btn.dataset.tab === 'home3d') { resize3D(); draw3D(); }
+        if (btn.dataset.tab === 'master') renderMasterPlan();
       });
     });
 
-    // Theme & Settings
     document.getElementById('btnTheme').onclick = () => {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', state.theme);
       saveState();
+      draw3D();
     };
-    const modal = document.getElementById('settingsModal');
-    document.getElementById('btnSettings').onclick = () => modal.classList.add('open');
-    document.getElementById('btnCloseSettings').onclick = () => modal.classList.remove('open');
-    document.getElementById('btnResetAll').onclick = () => {
-      localStorage.removeItem('rk_vlab_state');
-      location.reload();
-    };
-    document.getElementById('btnUpdateSW').onclick = async () => {
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-      }
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.unregister()));
-      }
-      location.reload(true);
+    document.getElementById('btnSettings').onclick = () => document.getElementById('settingsModal').classList.add('open');
+    document.getElementById('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rk-virtual-lab-plan.json';
+      a.click();
     };
 
-    // Render Grids
-    function renderBoard(boardId, data, dict, selectId) {
-      const board = document.getElementById(boardId);
-      board.innerHTML = '';
-      data.forEach((key, idx) => {
-        const cell = document.createElement('div');
-        cell.className = 'cell' + (key ? ' has-item' : '');
-        if (key && dict[key]) {
-          cell.innerHTML = `<div class="icon">${dict[key].icon}</div><div>${dict[key].label}</div>`;
-        } else {
-          cell.innerHTML = `<span style="color:var(--muted)">+${idx + 1}</span>`;
-        }
-        cell.onclick = () => {
-          const picked = document.getElementById(selectId).value;
-          data[idx] = picked === 'ERASE' ? null : picked;
-          saveState();
-          renderBoard(boardId, data, dict, selectId);
+    // Build Palette
+    Object.entries(COMP_DEFS).forEach(([key, def]) => {
+      const el = document.createElement('div');
+      el.className = 'part-card';
+      el.innerHTML = `${def.svg}<span>${def.name}</span>`;
+      el.onclick = () => {
+        const id = 'c' + Date.now();
+        state.comps.push({
+          id, type: key,
+          x: 80 + Math.random() * 300,
+          y: 80 + Math.random() * 200,
+          v: def.v || 0, r: def.r || 0, closed: def.closed !== undefined ? def.closed : true,
+          label: def.name
+        });
+        saveState();
+        renderCircuit();
+      };
+      document.getElementById('pal-' + def.cat).appendChild(el);
+    });
+
+    // Mode & Zoom
+    document.getElementById('btnModeSelect').onclick = () => {
+      mode = 'select'; wireStartPin = null;
+      document.getElementById('btnModeSelect').classList.add('active');
+      document.getElementById('btnModeWire').classList.remove('active');
+    };
+    document.getElementById('btnModeWire').onclick = () => {
+      mode = 'wire'; wireStartPin = null;
+      document.getElementById('btnModeWire').classList.add('active');
+      document.getElementById('btnModeSelect').classList.remove('active');
+    };
+    document.getElementById('btnUndoWire').onclick = () => { state.wires.pop(); saveState(); renderWires(); };
+    document.getElementById('btnClearCircuit').onclick = () => {
+      state.comps = []; state.wires = []; selectedCompId = null; saveState(); renderCircuit(); renderInspector();
+    };
+    document.getElementById('btnZoomIn').onclick = () => { zoom = Math.min(1.6, zoom + 0.15); applyZoom(); };
+    document.getElementById('btnZoomOut').onclick = () => { zoom = Math.max(0.55, zoom - 0.15); applyZoom(); };
+    function applyZoom() {
+      document.getElementById('circuitCanvas').style.transform = `scale(${zoom})`;
+      document.getElementById('zoomLbl').textContent = Math.round(zoom * 100) + '%';
+    }
+
+    // Render Circuit Board & Named Pins
+    function renderCircuit() {
+      const canvas = document.getElementById('circuitCanvas');
+      canvas.querySelectorAll('.comp').forEach(n => n.remove());
+
+      state.comps.forEach(c => {
+        const def = COMP_DEFS[c.type];
+        if (!def) return;
+        const el = document.createElement('div');
+        el.className = 'comp' + (c.id === selectedCompId ? ' selected' : '');
+        el.style.left = c.x + 'px';
+        el.style.top = c.y + 'px';
+        el.dataset.id = c.id;
+        el.innerHTML = `${def.svg}<div class="c-label">${c.label || def.name}</div><div class="c-val">${c.v ? c.v + 'V' : (c.r ? c.r + 'Ω' : '')}</div>`;
+
+        // Render explicit +, -, GND, Signal pins with names
+        def.pins.forEach(p => {
+          const pin = document.createElement('div');
+          pin.className = `pin ${p.type}`;
+          pin.style.left = (p.x - 6 + 6) + 'px';
+          pin.style.top = (p.y - 6 + 4) + 'px';
+          pin.dataset.pinKey = `${c.id}:${p.id}`;
+          pin.innerHTML = `<span class="pin-tag">${p.label}</span>`;
+          pin.onclick = (e) => {
+            e.stopPropagation();
+            if (mode !== 'wire') return;
+            const key = `${c.id}:${p.id}`;
+            if (!wireStartPin) {
+              wireStartPin = key;
+              document.getElementById('circuitStatus').textContent = `Wiring from ${key} — tap another pin to complete connection.`;
+            } else if (wireStartPin !== key) {
+              state.wires.push({
+                id: 'w' + Date.now(),
+                from: wireStartPin,
+                to: key,
+                color: document.getElementById('wireColor').value
+              });
+              wireStartPin = null;
+              saveState();
+              renderWires();
+              document.getElementById('circuitStatus').textContent = 'Wire connected! Tap "Run & Check" to simulate.';
+            }
+          };
+          el.appendChild(pin);
+        });
+
+        // Dragging
+        let dragging = false, ox = 0, oy = 0;
+        el.onmousedown = (e) => {
+          if (e.target.classList.contains('pin')) return;
+          selectedCompId = c.id;
+          renderInspector();
+          if (mode !== 'select') return;
+          dragging = true;
+          ox = e.clientX / zoom - c.x;
+          oy = e.clientY / zoom - c.y;
+          document.querySelectorAll('.comp').forEach(n => n.classList.remove('selected'));
+          el.classList.add('selected');
         };
-        board.appendChild(cell);
+        window.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          c.x = Math.max(0, Math.round((e.clientX / zoom - ox) / 8) * 8);
+          c.y = Math.max(0, Math.round((e.clientY / zoom - oy) / 8) * 8);
+          el.style.left = c.x + 'px';
+          el.style.top = c.y + 'px';
+          renderWires();
+        });
+        window.addEventListener('mouseup', () => {
+          if (dragging) { dragging = false; saveState(); }
+        });
+
+        canvas.appendChild(el);
+      });
+      renderWires();
+    }
+
+    function getPinCoords(pinKey) {
+      const [cid, pid] = pinKey.split(':');
+      const c = state.comps.find(x => x.id === cid);
+      if (!c) return null;
+      const p = COMP_DEFS[c.type]?.pins.find(x => x.id === pid);
+      if (!p) return null;
+      return { x: c.x + p.x + 6, y: c.y + p.y + 4 };
+    }
+
+    function renderWires(live = false) {
+      const svg = document.getElementById('wireLayer');
+      svg.innerHTML = '';
+      state.wires.forEach(w => {
+        const a = getPinCoords(w.from);
+        const b = getPinCoords(w.to);
+        if (!a || !b) return;
+        const cx = (a.x + b.x) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${a.x} ${a.y} C ${cx} ${a.y}, ${cx} ${b.y}, ${b.x} ${b.y}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', w.color || '#38bdf8');
+        path.setAttribute('stroke-width', '3.5');
+        if (live) path.classList.add('wire-live');
+        svg.appendChild(path);
       });
     }
-    renderBoard('circuitBoard', state.circuit, PARTS, 'partSelect');
-    renderBoard('homeBoard', state.home, HOME_PARTS, 'homePartSelect');
 
-    document.getElementById('btnClearCircuit').onclick = () => {
-      state.circuit = Array(SLOTS).fill(null);
-      saveState();
-      renderBoard('circuitBoard', state.circuit, PARTS, 'partSelect');
+    function renderInspector() {
+      const box = document.getElementById('inspector');
+      const c = state.comps.find(x => x.id === selectedCompId);
+      if (!c) { box.innerHTML = '<div style="font-size:0.75rem;color:var(--muted);">Select a component to inspect pins and values.</div>'; return; }
+      const def = COMP_DEFS[c.type];
+      box.innerHTML = `
+        <div class="prop-row"><label>Label</label><input id="propLabel" value="${c.label || def.name}" /></div>
+        ${def.v !== undefined ? `<div class="prop-row"><label>Voltage (V)</label><input id="propV" type="number" value="${c.v}" /></div>` : ''}
+        <div class="prop-row"><label>Resistance (Ω)</label><input id="propR" type="number" value="${c.r}" /></div>
+        ${c.type === 'SWITCH' ? `<button onclick="toggleSelectedSwitch()" style="width:100%;margin-bottom:6px;">Toggle: ${c.closed ? 'CLOSED (ON)' : 'OPEN (OFF)'}</button>` : ''}
+        <div style="font-size:0.7rem;color:var(--muted);margin-bottom:6px;"><strong>Pins:</strong> ${def.pins.map(p => p.label).join(', ')}</div>
+        <button class="danger" onclick="deleteSelectedComp()" style="width:100%;">🗑️ Remove Component</button>
+      `;
+      document.getElementById('propLabel').onchange = (e) => { c.label = e.target.value; saveState(); renderCircuit(); };
+      if (document.getElementById('propV')) document.getElementById('propV').onchange = (e) => { c.v = parseFloat(e.target.value) || 0; saveState(); renderCircuit(); };
+      document.getElementById('propR').onchange = (e) => { c.r = Math.max(0.1, parseFloat(e.target.value) || 0.1); saveState(); renderCircuit(); };
+    }
+    window.toggleSelectedSwitch = () => {
+      const c = state.comps.find(x => x.id === selectedCompId);
+      if (c) { c.closed = !c.closed; saveState(); renderInspector(); }
     };
-    document.getElementById('btnClearHome').onclick = () => {
-      state.home = Array(SLOTS).fill(null);
-      saveState();
-      renderBoard('homeBoard', state.home, HOME_PARTS, 'homePartSelect');
+    window.deleteSelectedComp = () => {
+      state.comps = state.comps.filter(x => x.id !== selectedCompId);
+      state.wires = state.wires.filter(w => !w.from.startsWith(selectedCompId + ':') && !w.to.startsWith(selectedCompId + ':'));
+      selectedCompId = null; saveState(); renderCircuit(); renderInspector();
     };
 
-    // 1. Circuit Simulator & Error Checker
-    document.getElementById('btnTestCircuit').onclick = () => {
+    // Circuit Simulation
+    document.getElementById('btnRunCircuit').onclick = () => {
       const box = document.getElementById('circuitStatus');
-      const V = parseFloat(document.getElementById('batVoltage').value) || 0;
-      const placed = state.circuit.filter(Boolean);
-      const cells = document.querySelectorAll('#circuitBoard .cell');
-      cells.forEach(c => c.classList.remove('on', 'burnt'));
+      const sources = state.comps.filter(c => c.type === 'BAT9V' || c.type === 'PS5V');
+      document.querySelectorAll('.comp').forEach(el => el.classList.remove('on', 'burnt'));
 
-      if (!placed.includes('BATTERY')) {
+      if (sources.length === 0) {
         box.className = 'status-box err';
-        box.textContent = '❌ ERROR: No Battery found. Add at least one power source to run the circuit.';
+        box.textContent = '❌ ERROR: No power source (+V / Battery) placed.';
         return;
       }
-      if (placed.includes('SWITCH_OFF')) {
+      if (state.comps.some(c => c.type === 'SWITCH' && !c.closed)) {
         box.className = 'status-box warn';
-        box.textContent = '⚠️ OPEN CIRCUIT: A switch is OFF (open). Current = 0 A. Flip it to ON to close the loop.';
+        box.textContent = '⚠️ OPEN CIRCUIT: Toggle Switch is OPEN (OFF). Current = 0 mA.';
+        renderWires(false);
+        return;
+      }
+      if (state.wires.length < 2) {
+        box.className = 'status-box warn';
+        box.textContent = '⚠️ INCOMPLETE WIRING: Connect +, load, and −/GND pins with at least 2 wires.';
+        renderWires(false);
         return;
       }
 
-      let totalR = 0;
-      placed.forEach(k => { totalR += PARTS[k].r; });
-      const loads = placed.filter(k => ['LED', 'BULB', 'MOTOR', 'RESISTOR'].includes(k));
-      if (loads.length === 0) {
-        box.className = 'status-box err';
-        box.textContent = `🚨 SHORT CIRCUIT! Direct path across ${V}V with no load (${totalR.toFixed(2)}Ω).\nEstimated spike: ${(V / totalR).toFixed(1)} A. Fuse/Battery damaged!`;
-        cells.forEach((c, i) => { if (state.circuit[i]) c.classList.add('burnt'); });
-        return;
-      }
+      const V = sources.reduce((s, c) => s + (c.v || 0), 0);
+      const R = state.comps.reduce((s, c) => s + (c.r || 0), 0);
+      const I = V / Math.max(0.1, R);
+      const W = V * I;
+      document.getElementById('kpiV').textContent = V.toFixed(1) + 'V';
+      document.getElementById('kpiI').textContent = (I * 1000).toFixed(1) + 'mA';
+      document.getElementById('kpiR').textContent = R.toFixed(1) + 'Ω';
+      document.getElementById('kpiW').textContent = W.toFixed(2) + 'W';
+      document.getElementById('sciPowerLink').textContent = W.toFixed(2) + 'W';
 
-      const I = V / totalR;
       const errors = [];
-      state.circuit.forEach((k, i) => {
-        if (!k) return;
-        const spec = PARTS[k];
-        if (spec.maxA && I > spec.maxA) {
-          errors.push(`${spec.label} overloaded (${I.toFixed(3)}A > max ${spec.maxA}A)`);
-          cells[i].classList.add('burnt');
+      state.comps.forEach(c => {
+        const def = COMP_DEFS[c.type];
+        const el = document.querySelector(`.comp[data-id="${c.id}"]`);
+        if (def.maxA && I > def.maxA) {
+          errors.push(`${c.label || def.name} overloaded (${(I*1000).toFixed(0)}mA > ${(def.maxA*1000).toFixed(0)}mA)`);
+          el?.classList.add('burnt');
         } else {
-          cells[i].classList.add('on');
+          el?.classList.add('on');
         }
       });
 
-      if (errors.length > 0) {
+      if (R < 2) {
         box.className = 'status-box err';
-        box.textContent = `❌ COMPONENT ERROR (I = ${I.toFixed(3)} A, R = ${totalR.toFixed(1)} Ω):\n• ` + errors.join('\n• ') + `\nFix: Add a 220Ω Resistor or lower the battery voltage.`;
+        box.textContent = `🚨 SHORT CIRCUIT! Near-zero resistance (${R.toFixed(2)}Ω). Spike: ${I.toFixed(1)}A!`;
+        renderWires(false);
+        lastSim = { V, I, R, W, ok: false, msg: 'Short circuit detected' };
+      } else if (errors.length > 0) {
+        box.className = 'status-box err';
+        box.textContent = `❌ OVERLOAD:\n• ${errors.join('\n• ')}\nAdd a 220Ω resistor or lower voltage.`;
+        renderWires(true);
+        lastSim = { V, I, R, W, ok: false, msg: errors[0] };
       } else {
         box.className = 'status-box ok';
-        box.textContent = `✅ WORKING! Closed circuit is safe.\nVoltage: ${V} V | Total Resistance: ${totalR.toFixed(1)} Ω | Current: ${(I * 1000).toFixed(1)} mA (${I.toFixed(3)} A)`;
+        box.textContent = `✅ CIRCUIT WORKING!\nClosed loop verified. ${V}V / ${R.toFixed(1)}Ω = ${(I*1000).toFixed(1)}mA (${W.toFixed(2)}W).`;
+        renderWires(true);
+        lastSim = { V, I, R, W, ok: true, msg: 'Working safely' };
       }
     };
 
-    // 2. Home Build Safety Checker (230V AC India Standard)
-    document.getElementById('btnTestHome').onclick = () => {
+    // =========================================================================
+    // 3. HOME BUILDER 3D (Isometric 3D Canvas — Inch by Inch)
+    // =========================================================================
+    const hCanvas = document.getElementById('home3dCanvas');
+    const hCtx = hCanvas.getContext('2d');
+    let camYaw = 0.78, camPitch = 0.55, camZoom = 1, drag3D = false, lx = 0, ly = 0;
+
+    function resize3D() {
+      const r = hCanvas.parentElement.getBoundingClientRect();
+      hCanvas.width = Math.max(300, r.width);
+      hCanvas.height = Math.max(260, r.height - 40);
+    }
+    hCanvas.onmousedown = (e) => { drag3D = true; lx = e.clientX; ly = e.clientY; };
+    window.addEventListener('mouseup', () => drag3D = false);
+    window.addEventListener('mousemove', (e) => {
+      if (!drag3D) return;
+      camYaw += (e.clientX - lx) * 0.01;
+      camPitch = Math.max(0.2, Math.min(1.25, camPitch + (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+      draw3D();
+    });
+
+    function proj(x, y, z) {
+      const cx = hCanvas.width / 2, cy = hCanvas.height / 2 + 40;
+      const rx = x * Math.cos(camYaw) - z * Math.sin(camYaw);
+      const rz = x * Math.sin(camYaw) + z * Math.cos(camYaw);
+      const ry = y * Math.cos(camPitch) - rz * Math.sin(camPitch);
+      return { x: cx + rx * camZoom * 2.1, y: cy - ry * camZoom * 2.1 };
+    }
+
+    function drawBox(x, y, z, w, h, d, colorTop, colorLeft, colorRight) {
+      const x1 = x - w/2, x2 = x + w/2, y1 = y, y2 = y + h, z1 = z - d/2, z2 = z + d/2;
+      const p = (a,b,c) => proj(a,b,c);
+      const face = (pts, col) => {
+        hCtx.beginPath();
+        hCtx.moveTo(pts[0].x, pts[0].y);
+        pts.slice(1).forEach(pt => hCtx.lineTo(pt.x, pt.y));
+        hCtx.closePath();
+        hCtx.fillStyle = col; hCtx.fill();
+        hCtx.strokeStyle = 'rgba(15,23,42,0.55)'; hCtx.lineWidth = 1; hCtx.stroke();
+      };
+      face([p(x1,y2,z1), p(x2,y2,z1), p(x2,y2,z2), p(x1,y2,z2)], colorTop);
+      face([p(x1,y1,z2), p(x2,y1,z2), p(x2,y2,z2), p(x1,y2,z2)], colorLeft);
+      face([p(x2,y1,z1), p(x2,y1,z2), p(x2,y2,z2), p(x2,y2,z1)], colorRight);
+    }
+
+    function draw3D() {
+      if (!hCanvas.width) resize3D();
+      const rw = parseInt(document.getElementById('roomW').value) / 2;
+      const rd = parseInt(document.getElementById('roomD').value) / 2;
+      const rh = parseInt(document.getElementById('roomH').value) / 2;
+      document.getElementById('roomWLbl').textContent = `${rw*2}" (${(rw*2/12).toFixed(1)} ft)`;
+      document.getElementById('roomDLbl').textContent = `${rd*2}" (${(rd*2/12).toFixed(1)} ft)`;
+      document.getElementById('roomHLbl').textContent = `${rh*2}" (${(rh*2/12).toFixed(1)} ft)`;
+      document.getElementById('homeArea').textContent = Math.round((rw*2/12) * (rd*2/12));
+
+      hCtx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+
+      // Floor slab
+      drawBox(0, -4, 0, rw*2, 4, rd*2, '#334155', '#1e293b', '#0f172a');
+      // 12-inch (1 ft) floor grid
+      hCtx.strokeStyle = 'rgba(56,189,248,0.22)'; hCtx.lineWidth = 1;
+      for (let gx = -rw; gx <= rw; gx += 12) {
+        const a = proj(gx, 0, -rd), b = proj(gx, 0, rd);
+        hCtx.beginPath(); hCtx.moveTo(a.x, a.y); hCtx.lineTo(b.x, b.y); hCtx.stroke();
+      }
+      for (let gz = -rd; gz <= rd; gz += 12) {
+        const a = proj(-rw, 0, gz), b = proj(rw, 0, gz);
+        hCtx.beginPath(); hCtx.moveTo(a.x, a.y); hCtx.lineTo(b.x, b.y); hCtx.stroke();
+      }
+      // Back & Left translucent walls
+      drawBox(0, 0, -rd, rw*2, rh, 3, 'rgba(148,163,184,0.4)', 'rgba(100,116,139,0.55)', 'rgba(71,85,105,0.55)');
+      drawBox(-rw, 0, 0, 3, rh, rd*2, 'rgba(148,163,184,0.4)', 'rgba(71,85,105,0.45)', 'rgba(100,116,139,0.55)');
+
+      // Placed 3D objects
+      const palette = {
+        MCB: ['#38bdf8','#0284c7','#0369a1'],
+        EARTH: ['#22c55e','#16a34a','#15803d'],
+        LIGHT: ['#fef08a','#facc15','#eab308'],
+        FAN: ['#cbd5e1','#94a3b8','#64748b'],
+        AC: ['#f8fafc','#e2e8f0','#cbd5e1'],
+        SOCKET: ['#f59e0b','#d97706','#b45309'],
+        DOOR: ['#92400e','#78350f','#451a03'],
+        WINDOW: ['#7dd3fc','#38bdf8','#0284c7'],
+        BENCH: ['#64748b','#475569','#334155'],
+        WALL: ['#94a3b8','#64748b','#475569']
+      };
+      let totalW = 0;
+      state.homeObjs.forEach(o => {
+        totalW += o.watts || 0;
+        const cols = palette[o.type] || palette.WALL;
+        const oy = (o.type === 'LIGHT' || o.type === 'FAN') ? rh - 10 : (o.type === 'AC' ? rh - 22 : (o.type === 'MCB' ? 28 : 0));
+        drawBox(o.x, oy, o.z, o.w, o.h, o.d, cols[0], cols[1], cols[2]);
+        const lbl = proj(o.x, oy + o.h + 4, o.z);
+        hCtx.fillStyle = '#f8fafc'; hCtx.font = 'bold 10px system-ui'; hCtx.textAlign = 'center';
+        hCtx.fillText(o.label, lbl.x, lbl.y);
+      });
+
+      document.getElementById('homeW').textContent = totalW + 'W';
+      document.getElementById('homeA').textContent = (totalW / 230).toFixed(2) + 'A';
+      document.getElementById('homeObjs').textContent = state.homeObjs.length;
+    }
+
+    ['roomW','roomD','roomH'].forEach(id => document.getElementById(id).oninput = draw3D);
+    window.addHomeObj = (type) => {
+      const specs = {
+        MCB: { w:14, h:18, d:8, label:'MCB Box', watts:0 },
+        EARTH: { w:12, h:6, d:12, label:'Earth Pit', watts:0 },
+        LIGHT: { w:14, h:4, d:14, label:'LED Light', watts:18 },
+        FAN: { w:22, h:6, d:22, label:'Ceiling Fan', watts:75 },
+        AC: { w:26, h:12, d:12, label:'Split AC', watts:1500 },
+        SOCKET: { w:8, h:8, d:5, label:'Socket 300W', watts:300 },
+        DOOR: { w:28, h:52, d:4, label:'Door', watts:0 },
+        WINDOW: { w:28, h:24, d:4, label:'Window', watts:0 },
+        BENCH: { w:38, h:22, d:20, label:'Lab Bench', watts:0 },
+        WALL: { w:36, h:40, d:5, label:'Inner Wall', watts:0 }
+      };
+      const s = specs[type];
+      state.homeObjs.push({ id:'h'+Date.now(), type, x: (Math.random()-0.5)*70, z: (Math.random()-0.5)*60, ...s });
+      saveState(); draw3D();
+    };
+    document.getElementById('btnClearHome').onclick = () => { state.homeObjs = []; saveState(); draw3D(); };
+    window.checkHomeSafety = () => {
+      const mcb = parseFloat(document.getElementById('mcbRating').value);
+      const totalW = state.homeObjs.reduce((s, o) => s + (o.watts || 0), 0);
+      const amps = totalW / 230;
+      const hasMCB = state.homeObjs.some(o => o.type === 'MCB');
+      const hasEarth = state.homeObjs.some(o => o.type === 'EARTH');
       const box = document.getElementById('homeStatus');
-      const mcbA = parseFloat(document.getElementById('mcbRating').value);
-      const placed = state.home.filter(Boolean);
-      const hasMCB = placed.includes('MCB');
-      const hasEarth = placed.includes('EARTH');
-      const totalW = placed.reduce((sum, k) => sum + (HOME_PARTS[k].w || 0), 0);
-      const currentA = totalW / 230;
-      const issues = [];
-
-      if (!hasMCB) issues.push('Missing MCB Breaker box (required for overload protection).');
-      if (!hasEarth) issues.push('Missing Earth Pit (shock hazard on AC/sockets).');
-      if (currentA > mcbA) issues.push(`OVERLOAD: Drawing ${currentA.toFixed(2)}A on a ${mcbA}A MCB! Breaker will trip.`);
-
-      if (issues.length > 0) {
+      const errs = [];
+      if (!hasMCB) errs.push('Missing MCB Breaker Box.');
+      if (!hasEarth) errs.push('Missing Earth Pit (grounding).');
+      if (amps > mcb) errs.push(`OVERLOAD: ${amps.toFixed(2)}A exceeds ${mcb}A MCB!`);
+      if (errs.length) {
         box.className = 'status-box err';
-        box.textContent = `⚠️ HOME BUILD ISSUES (Total Load: ${totalW}W ≈ ${currentA.toFixed(2)}A @ 230V):\n• ` + issues.join('\n• ');
+        box.textContent = '⚠️ HOME BUILD ISSUES:\n• ' + errs.join('\n• ');
       } else {
         box.className = 'status-box ok';
-        box.textContent = `✅ SAFE HOME BUILD!\nTotal Load: ${totalW} W | Current: ${currentA.toFixed(2)} A / ${mcbA} A MCB\nGrounding & breaker protection verified.`;
+        box.textContent = `✅ SAFE 3D HOME BUILD!\nLoad: ${totalW}W (${amps.toFixed(2)}A / ${mcb}A MCB). Grounding verified.`;
       }
     };
 
-    // 3. Science Lab: Chemistry & Physics
-    const REACTIONS = {
-      'acid+base': { cls: 'ok', msg: '✅ Neutralization: HCl + NaOH → NaCl + H₂O (Salt + Water). Heat released (exothermic).' },
-      'acid+baking': { cls: 'warn', msg: '⚠️ Fizzing Reaction: Rapid CO₂ gas bubbles released. Safe in open ventilation.' },
-      'baking+vinegar': { cls: 'ok', msg: '✅ Safe Experiment: Produces CO₂ gas (classic volcano reaction), water, and sodium acetate.' },
-      'metal+water': { cls: 'err', msg: '🚨 HAZARDOUS! Sodium + Water reacts violently, producing flammable H₂ gas and flame risk!' },
-      'acid+metal': { cls: 'err', msg: '🚨 EXTREME HAZARD! Violent reaction releasing flammable hydrogen gas and corrosive splatter.' }
+    // =========================================================================
+    // 4. SCIENCE & CHEMICAL LAB (Realistic Illustrated Reagent Bottles)
+    // =========================================================================
+    const CHEMICALS = [
+      { id:'water', name:'Distilled Water', formula:'H₂O', color:'#38bdf8', hazard:'safe', tag:'SAFE' },
+      { id:'hcl', name:'Hydrochloric Acid', formula:'HCl', color:'#facc15', hazard:'corrosive', tag:'CORROSIVE' },
+      { id:'naoh', name:'Sodium Hydroxide', formula:'NaOH', color:'#e2e8f0', hazard:'corrosive', tag:'BASE' },
+      { id:'na', name:'Sodium Metal', formula:'Na (s)', color:'#94a3b8', hazard:'flammable', tag:'REACTIVE' },
+      { id:'nahco3', name:'Baking Soda', formula:'NaHCO₃', color:'#f8fafc', hazard:'safe', tag:'SAFE' },
+      { id:'vinegar', name:'Vinegar', formula:'CH₃COOH', color:'#fbbf24', hazard:'safe', tag:'MILD ACID' },
+      { id:'cuso4', name:'Copper Sulfate', formula:'CuSO₄', color:'#0284c7', hazard:'toxic', tag:'IRRITANT' },
+      { id:'h2o2', name:'Hydrogen Peroxide', formula:'H₂O₂', color:'#bae6fd', hazard:'flammable', tag:'OXIDIZER' }
+    ];
+    let pickChemA = null, pickChemB = null;
+
+    function renderChemShelf() {
+      const shelf = document.getElementById('chemShelf');
+      shelf.innerHTML = '';
+      CHEMICALS.forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'chem-card' + ((pickChemA === ch.id || pickChemB === ch.id) ? ' selected' : '');
+        card.innerHTML = `
+          <svg viewBox="0 0 60 76">
+            <rect x="22" y="2" width="16" height="10" rx="2" fill="#334155"/>
+            <path d="M22 12 L38 12 L42 26 Q50 32 50 44 L50 66 Q50 72 44 72 L16 72 Q10 72 10 66 L10 44 Q10 32 18 26 Z" fill="rgba(226,232,240,0.12)" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="12" y="42" width="36" height="28" rx="3" fill="${ch.color}" opacity="0.82"/>
+            <rect x="16" y="46" width="28" height="16" rx="2" fill="rgba(15,23,42,0.78)"/>
+            <text x="30" y="57" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${ch.formula}</text>
+          </svg>
+          <div class="chem-name">${ch.name}</div>
+          <div class="hazard ${ch.hazard}">${ch.tag}</div>
+        `;
+        card.onclick = () => {
+          if (!pickChemA) pickChemA = ch.id;
+          else if (!pickChemB) pickChemB = ch.id;
+          else { pickChemA = ch.id; pickChemB = null; }
+          document.getElementById('selChemA').textContent = pickChemA ? CHEMICALS.find(x=>x.id===pickChemA).name : 'None';
+          document.getElementById('selChemB').textContent = pickChemB ? CHEMICALS.find(x=>x.id===pickChemB).name : 'None';
+          renderChemShelf();
+        };
+        shelf.appendChild(card);
+      });
+    }
+    window.resetBeaker = () => {
+      pickChemA = null; pickChemB = null;
+      document.getElementById('selChemA').textContent = 'None';
+      document.getElementById('selChemB').textContent = 'None';
+      document.getElementById('beakerBubbles').innerHTML = '';
+      renderChemShelf();
     };
-    document.getElementById('btnMixChem').onclick = () => {
-      const a = document.getElementById('chemA').value;
-      const b = document.getElementById('chemB').value;
-      const box = document.getElementById('chemStatus');
-      if (a === b) {
-        box.className = 'status-box';
-        box.textContent = 'No chemical reaction: both containers hold the same substance.';
+    window.mixChemicals = () => {
+      if (!pickChemA || !pickChemB) {
+        document.getElementById('chemResult').textContent = 'Select two chemical bottles from the shelf first.';
         return;
       }
-      const key = [a, b].sort().join('+');
-      const res = REACTIONS[key];
-      if (res) {
-        box.className = 'status-box ' + res.cls;
-        box.textContent = res.msg;
-      } else {
-        box.className = 'status-box ok';
-        box.textContent = `✅ Stable Mixture: No violent reaction expected between ${a} and ${b} at room temperature.`;
-      }
+      const key = [pickChemA, pickChemB].sort().join('+');
+      const resMap = {
+        'hcl+naoh': { cls:'ok', col:'#7dd3fc', bub:true, msg:'✅ Neutralization: HCl + NaOH → NaCl + H₂O (Salt + Water). Mild heat released.' },
+        'nahco3+vinegar': { cls:'ok', col:'#fef08a', bub:true, msg:'✅ Fizzing Reaction: Produces CO₂ gas bubbles safely.' },
+        'hcl+nahco3': { cls:'warn', col:'#fde047', bub:true, msg:'⚠️ Rapid CO₂ Release: Strong fizzing. Use ventilation.' },
+        'na+water': { cls:'err', col:'#ef4444', bub:true, msg:'🚨 VIOLENT HAZARD! Sodium + Water releases flammable H₂ gas & flame!' },
+        'hcl+na': { cls:'err', col:'#dc2626', bub:true, msg:'🚨 EXTREME EXPLOSION RISK! Corrosive acid + alkali metal.' },
+        'cuso4+water': { cls:'ok', col:'#0284c7', bub:false, msg:'✅ Blue Solution: Copper(II) sulfate dissolves forming bright blue aqueous Cu²⁺.' }
+      };
+      const out = resMap[key] || { cls:'ok', col:'#38bdf8', bub:false, msg:'✅ Stable mixture at room temperature. No violent reaction.' };
+      const box = document.getElementById('chemResult');
+      box.className = 'status-box ' + out.cls;
+      box.textContent = out.msg;
+      document.getElementById('beakerLiquid').setAttribute('fill', out.col);
+      document.getElementById('beakerTop').setAttribute('fill', out.col);
+      document.getElementById('beakerBubbles').innerHTML = out.bub
+        ? `<circle class="bubble" cx="55" cy="140" r="4" fill="#fff" opacity="0.8"/><circle class="bubble" cx="76" cy="135" r="5" fill="#fff" style="animation-delay:0.4s"/><circle class="bubble" cx="95" cy="142" r="3" fill="#fff" style="animation-delay:0.8s"/>`
+        : '';
+      document.getElementById('chemSafetyLink').textContent = out.cls === 'err'
+        ? '🚨 ALERT: Exhaust Fan & Fire Safety required in your Home 3D Lab Bench!'
+        : '✅ Lab Bench ventilation status: Standard safe operation.';
     };
 
-    document.getElementById('btnCalcPhys').onclick = () => {
-      const L = parseFloat(document.getElementById('pendLen').value);
-      const m = parseFloat
+    window.calcPhysics = () => {
+      const L = parseFloat(document.getElementById('pLen').value);
+      const m = parseFloat(document.getElementById('pMass').value);
+      const g = parseFloat(document.getElementById('pGrav').value);
+      const T = 2 * Math.PI * Math.sqrt(L / g);
+      document.getElementById('physResult').className = 'status-box ok';
+      document.getElementById('physResult').textContent = `Period (T): ${T.toFixed(3)}s | Force (mg): ${(m*g).toFixed(2)}N | PE (1m): ${(m*g).toFixed(2)}J`;
+    };
+
+    // =========================================================================
+    // 5. UNIFIED MASTER PLAN (Combines All 3 Labs in One View)
+    // =========================================================================
+    window.renderMasterPlan = () => {
+      const grid = document.getElementById('masterGrid');
+      const totalHomeW = state.homeObjs.reduce((s, o) => s + (o.watts || 0), 0);
+      const combinedW = totalHomeW + (lastSim.W || 0);
+      const rw = document.getElementById('roomW').value;
+      const rd = document.getElementById('roomD').value;
+      const hasMCB = state.homeObjs.some(o => o.type === 'MCB');
+      const hasEarth = state.homeObjs.some(o => o.type === 'EARTH');
+
+      grid.innerHTML = `
+        <div class="u-card">
+          <h3>⚡ Electric Circuit Summary</h3>
+          <div class="status-box ${lastSim.ok ? 'ok' : 'warn'}">
+            Components: ${state.comps.length} | Wires: ${state.wires.length}
+            Source: ${lastSim.V.toFixed(1)}V | Current: ${(lastSim.I*1000).toFixed(1)}mA
+            Power Draw: ${lastSim.W.toFixed(2)}W
+            Status: ${lastSim.msg || 'Tap Run & Check in Circuit Lab'}
+          </div>
+        </div>
+        <div class="u-card">
+          <h3>🏠 Home Builder 3D (Inch Scale)</h3>
+          <div class="status-box ${(hasMCB && hasEarth) ? 'ok' : 'err'}">
+            Room Size: ${rw}" × ${rd}" (${Math.round((rw/12)*(rd/12))} sq.ft)
+            3D Objects: ${state.homeObjs.length}
+            MCB Breaker: ${hasMCB ? '✅ Installed' : '❌ Missing'}
+            Earth Pit: ${hasEarth ? '✅ Connected' : '❌ Missing'}
+          </div>
+        </div>
+        <div class="u-card">
+          <h3>🧪 Science & Chemical Bench</h3>
+          <div class="status-box ok">
+            Active Chemicals: ${pickChemA || 'None'} + ${pickChemB || 'None'}
+            Combined Home + Lab Load: ${combinedW.toFixed(1)}W (${(combinedW/230).toFixed(2)}A @ 230V AC)
+          </div>
+        </div>
+      `;
+    };
+
+    // Init
+    renderCircuit();
+    renderChemShelf();
+    resize3D();
+    draw3D();
+    renderMasterPlan();
+  </script>
+</body>
+</html>
